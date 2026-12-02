@@ -16,7 +16,13 @@ public class GameManager : MonoBehaviour
     [SerializeField] private float speedIncreaseRate = 0.25f;
     [SerializeField] private float maxSpeed = 18f;
 
+    [Header("Âm thanh")]
+    [SerializeField] private AudioClip gameOverClip;
+    [SerializeField] private AudioClip milestoneClip;
+
+    private AudioSource audioSource;
     private float score;
+    private int lastMilestone;
     private bool isGameOver;
 
     public bool IsGameOver => isGameOver;
@@ -27,6 +33,7 @@ public class GameManager : MonoBehaviour
         Instance = this;
         Time.timeScale = 1f;
         GameSpeed = initialSpeed;
+        audioSource = GetComponent<AudioSource>();
 
         if (gameOverPanel != null)
         {
@@ -52,6 +59,17 @@ public class GameManager : MonoBehaviour
         // Cộng điểm theo thời gian sống sót
         score += scoreSpeed * Time.deltaTime;
         UpdateScoreUI();
+
+        // Phát tiếng ting mỗi khi đạt mốc 100 điểm
+        int currentScore = Mathf.FloorToInt(score);
+        if (currentScore > 0 && currentScore / 100 > lastMilestone)
+        {
+            lastMilestone = currentScore / 100;
+            if (audioSource != null && milestoneClip != null)
+            {
+                audioSource.PlayOneShot(milestoneClip);
+            }
+        }
     }
 
     private void UpdateScoreUI()
@@ -68,6 +86,11 @@ public class GameManager : MonoBehaviour
         isGameOver = true;
         // Đóng băng toàn bộ thời gian & chuyển động trong game
         Time.timeScale = 0f;
+
+        if (audioSource != null && gameOverClip != null)
+        {
+            audioSource.PlayOneShot(gameOverClip);
+        }
 
         if (gameOverPanel != null)
         {

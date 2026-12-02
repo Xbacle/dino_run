@@ -4,18 +4,33 @@ public class DinoController : MonoBehaviour
 {
     [Header("Cài đặt nhảy & cúi")]
     [SerializeField] private float jumpForce = 15f;
-    [SerializeField] private Vector3 duckScale = new Vector3(1.2f, 0.75f, 1f);
+    [SerializeField] private float duckColliderHeightRatio = 0.55f;
+
+    [Header("Âm thanh")]
+    [SerializeField] private AudioClip jumpClip;
 
     private Rigidbody2D rb;
-    private Vector3 normalScale;
+    private BoxCollider2D boxCollider;
+    private Animator animator;
+    private AudioSource audioSource;
+    private Vector2 normalColliderSize;
+    private Vector2 normalColliderOffset;
     private bool isGrounded;
     private bool isDucking;
 
     private void Awake()
     {
-        // Lấy component Rigidbody2D gắn trên chính GameObject Dino
+        // Lấy các component gắn trên chính GameObject Dino
         rb = GetComponent<Rigidbody2D>();
-        normalScale = transform.localScale;
+        boxCollider = GetComponent<BoxCollider2D>();
+        animator = GetComponent<Animator>();
+        audioSource = GetComponent<AudioSource>();
+
+        if (boxCollider != null)
+        {
+            normalColliderSize = boxCollider.size;
+            normalColliderOffset = boxCollider.offset;
+        }
     }
 
     private void Update()
@@ -49,21 +64,34 @@ public class DinoController : MonoBehaviour
         {
             Jump();
         }
+
+        if (animator != null)
+        {
+            animator.SetBool("IsGrounded", isGrounded);
+            animator.SetBool("IsDucking", isDucking);
+        }
     }
 
     private void StartDuck()
     {
         isDucking = true;
-        transform.localScale = duckScale;
+        if (boxCollider != null)
+        {
+            float newHeight = normalColliderSize.y * duckColliderHeightRatio;
+            float offsetShift = (normalColliderSize.y - newHeight) * 0.5f;
+            boxCollider.size = new Vector2(normalColliderSize.x, newHeight);
+            boxCollider.offset = new Vector2(normalColliderOffset.x, normalColliderOffset.y - offsetShift);
+        }
     }
 
     private void StopDuck()
     {
         isDucking = false;
-        // Nâng nhẹ vị trí lên để chân không bị lún vào đất khi đứng thẳng lại
-        float heightDiff = (normalScale.y - duckScale.y) * 0.5f;
-        transform.position += Vector3.up * heightDiff;
-        transform.localScale = normalScale;
+        if (boxCollider != null)
+        {
+            boxCollider.size = normalColliderSize;
+            boxCollider.offset = normalColliderOffset;
+        }
     }
 
     private void Jump()
@@ -71,6 +99,11 @@ public class DinoController : MonoBehaviour
         isGrounded = false;
         // Đặt vận tốc theo trục Y để nhảy lên dứt khoát
         rb.velocity = new Vector2(rb.velocity.x, jumpForce);
+
+        if (audioSource != null && jumpClip != null)
+        {
+            audioSource.PlayOneShot(jumpClip);
+        }
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
@@ -87,6 +120,10 @@ public class DinoController : MonoBehaviour
         // Khi đi vào vùng Trigger có Tag "Obstacle" thì thua
         if (other.CompareTag("Obstacle"))
         {
+            if (animator != null)
+            {
+                animator.SetTrigger("Dead");
+            }
             GameManager.Instance.GameOver();
         }
     }
