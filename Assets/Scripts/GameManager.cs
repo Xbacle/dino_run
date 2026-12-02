@@ -10,18 +10,23 @@ public class GameManager : MonoBehaviour
     [SerializeField] private TMP_Text scoreText;
     [SerializeField] private GameObject gameOverPanel;
 
-    [Header("Điểm số")]
+    [Header("Điểm số & Tốc độ")]
     [SerializeField] private float scoreSpeed = 10f;
+    [SerializeField] private float initialSpeed = 7f;
+    [SerializeField] private float speedIncreaseRate = 0.25f;
+    [SerializeField] private float maxSpeed = 18f;
 
     private float score;
     private bool isGameOver;
 
     public bool IsGameOver => isGameOver;
+    public float GameSpeed { get; private set; }
 
     private void Awake()
     {
         Instance = this;
         Time.timeScale = 1f;
+        GameSpeed = initialSpeed;
 
         if (gameOverPanel != null)
         {
@@ -40,6 +45,9 @@ public class GameManager : MonoBehaviour
             }
             return;
         }
+
+        // Tăng dần tốc độ chạy theo thời gian (không vượt quá maxSpeed)
+        GameSpeed = Mathf.Min(maxSpeed, GameSpeed + speedIncreaseRate * Time.deltaTime);
 
         // Cộng điểm theo thời gian sống sót
         score += scoreSpeed * Time.deltaTime;

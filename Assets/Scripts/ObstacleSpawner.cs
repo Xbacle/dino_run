@@ -3,7 +3,7 @@ using UnityEngine;
 public class ObstacleSpawner : MonoBehaviour
 {
     [Header("Bản mẫu & Thời gian sinh")]
-    [SerializeField] private GameObject obstaclePrefab;
+    [SerializeField] private GameObject[] obstaclePrefabs;
     [SerializeField] private float minSpawnTime = 1.2f;
     [SerializeField] private float maxSpawnTime = 2.5f;
 
@@ -29,8 +29,12 @@ public class ObstacleSpawner : MonoBehaviour
 
     private void SpawnObstacle()
     {
-        // Sinh ra 1 bản sao của Prefab ngay tại vị trí của Spawner
-        Instantiate(obstaclePrefab, transform.position, Quaternion.identity);
+        if (obstaclePrefabs == null || obstaclePrefabs.Length == 0) return;
+
+        // Chọn ngẫu nhiên 1 loại vật cản (Xương rồng hoặc Chim) và giữ độ cao Y của Prefab đó
+        GameObject prefab = obstaclePrefabs[Random.Range(0, obstaclePrefabs.Length)];
+        Vector3 spawnPos = new Vector3(transform.position.x, prefab.transform.position.y, 0f);
+        Instantiate(prefab, spawnPos, Quaternion.identity);
     }
 
     private void ResetTimer()

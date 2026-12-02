@@ -8,8 +8,10 @@ public class Obstacle : MonoBehaviour
 
     private void Update()
     {
-        // Dịch chuyển sang trái mỗi frame; nhân Time.deltaTime để tốc độ đều nhau trên mọi máy
-        transform.position += Vector3.left * moveSpeed * Time.deltaTime;
+        float currentSpeed = GameManager.Instance != null ? GameManager.Instance.GameSpeed : moveSpeed;
+
+        // Dịch chuyển sang trái mỗi frame theo tốc độ chung của GameManager
+        transform.position += Vector3.left * currentSpeed * Time.deltaTime;
 
         // Ra khỏi màn hình bên trái thì tự xóa để tránh tốn bộ nhớ
         if (transform.position.x < leftBound)
