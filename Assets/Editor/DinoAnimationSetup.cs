@@ -66,6 +66,78 @@ public static class DinoAnimationSetup
         Debug.Log("[DinoRun] Đã tạo xong toàn bộ Animation và Animator Controller!");
     }
 
+    [MenuItem("Tools/DinoRun/Auto Balance Heights")]
+    public static void AutoBalanceHeights()
+    {
+        // Tìm mặt trên cùng của Ground trong Scene hiện tại
+        GameObject ground = GameObject.FindGameObjectWithTag("Ground");
+        if (ground == null)
+        {
+            Debug.LogError("[DinoRun] Không tìm thấy object có Tag 'Ground' trong Scene!");
+            return;
+        }
+
+        BoxCollider2D groundCol = ground.GetComponent<BoxCollider2D>();
+        float groundTopY = groundCol != null ? groundCol.bounds.max.y : ground.transform.position.y + 0.16f;
+
+        // 1. Cân chỉnh lực nhảy và trọng lực cho Dino (nhảy cao ~2.14 units: dư sức qua Cactus, không qua được đỉnh Bird)
+        DinoController dino = Object.FindObjectOfType<DinoController>();
+        if (dino != null)
+        {
+            Rigidbody2D rb = dino.GetComponent<Rigidbody2D>();
+            if (rb != null)
+            {
+                rb.gravityScale = 5f;
+                EditorUtility.SetDirty(rb);
+            }
+
+            SerializedObject so = new SerializedObject(dino);
+            SerializedProperty jumpProp = so.FindProperty("jumpForce");
+            if (jumpProp != null)
+            {
+                jumpProp.floatValue = 14.5f;
+                so.ApplyModifiedProperties();
+            }
+
+            EditorUtility.SetDirty(dino.gameObject);
+            EditorSceneManager.MarkSceneDirty(dino.gameObject.scene);
+        }
+
+        // 2. Đặt Cactus gọn (Scale 0.9) đứng sát mặt đất, hitbox hơi nhỏ hơn hình 1 chút để nhảy cho sướng
+        GameObject cactusPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Cactus.prefab");
+        if (cactusPrefab != null)
+        {
+            cactusPrefab.transform.localScale = new Vector3(0.9f, 0.9f, 1f);
+            BoxCollider2D col = cactusPrefab.GetComponent<BoxCollider2D>();
+            float halfHeight = 0.486f;
+            if (col != null)
+            {
+                col.size = new Vector2(0.55f, 0.95f);
+                halfHeight = (col.size.y * 0.9f * 0.5f) - (col.offset.y * 0.9f);
+            }
+            Vector3 pos = cactusPrefab.transform.position;
+            pos.y = groundTopY + halfHeight;
+            cactusPrefab.transform.position = pos;
+            PrefabUtility.SavePrefabAsset(cactusPrefab);
+        }
+
+        // 3. Đặt Bird bay ở độ cao bắt buộc phải cúi (đáy cách đất 0.75, đỉnh ~2.19 > tầm nhảy 2.14)
+        GameObject birdPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Bird.prefab");
+        if (birdPrefab != null)
+        {
+            birdPrefab.transform.localScale = new Vector3(1.3f, 2.0f, 1f);
+            BoxCollider2D col = birdPrefab.GetComponent<BoxCollider2D>();
+            float halfHeight = col != null ? (col.size.y * 2.0f * 0.5f - col.offset.y * 2.0f) : 0.72f;
+            Vector3 pos = birdPrefab.transform.position;
+            pos.y = groundTopY + 0.75f + halfHeight;
+            birdPrefab.transform.position = pos;
+            PrefabUtility.SavePrefabAsset(birdPrefab);
+        }
+
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[DinoRun] Đã cân chỉnh lại! GroundTopY={groundTopY:F2}, Dino jumpForce=14.5, Gravity=5.");
+    }
+
     private static AnimationClip CreateSpriteClip(string clipName, float sampleRate, bool loop, params string[] spritePaths)
     {
         string path = $"{AnimFolder}/{clipName}.anim";
