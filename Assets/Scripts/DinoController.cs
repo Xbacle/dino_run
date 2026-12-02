@@ -16,6 +16,11 @@ public class DinoController : MonoBehaviour
 
     private void Update()
     {
+        if (GameManager.Instance != null && GameManager.Instance.IsGameOver)
+        {
+            return;
+        }
+
         // Nhấn Space hoặc mũi tên Lên khi đang chạm đất thì nhảy
         if ((Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.UpArrow)) && isGrounded)
         {
@@ -36,6 +41,15 @@ public class DinoController : MonoBehaviour
         if (collision.gameObject.CompareTag("Ground"))
         {
             isGrounded = true;
+        }
+    }
+
+    private void OnTriggerEnter2D(Collider2D other)
+    {
+        // Khi đi vào vùng Trigger có Tag "Obstacle" thì thua
+        if (other.CompareTag("Obstacle"))
+        {
+            GameManager.Instance.GameOver();
         }
     }
 }
